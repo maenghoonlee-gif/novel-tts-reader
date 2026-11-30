@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>소설 TTS 리더 v1.0</title>
+  <title>소설 TTS 리더 v1.1</title>
   <style>
     :root {
       --bg: #000000;
@@ -16,7 +16,7 @@
       --accent: #3b82f6;
       --accent-soft: rgba(59, 130, 246, 0.18);
       --highlight: #1f3552;
-      --fab-bg: rgba(24, 24, 28, 0.88);
+      --fab-bg: rgba(24, 24, 28, 0.9);
       --font-size: 19px;
       --line-height: 1.8;
     }
@@ -28,7 +28,7 @@
       --bar: #22242a;
       --border: #33363f;
       --highlight: #2d3d54;
-      --fab-bg: rgba(34, 36, 42, 0.9);
+      --fab-bg: rgba(34, 36, 42, 0.92);
     }
 
     body[data-theme="sepia"] {
@@ -65,7 +65,7 @@
       overscroll-behavior-y: none;
     }
 
-    /* 상단 통합 헤더 (음성 바 가림 방지: 모든 메뉴를 상단에 집중) */
+    /* 상단 통합 헤더 */
     header.top-bar {
       position: fixed;
       top: 0;
@@ -132,7 +132,7 @@
       background: var(--border);
     }
 
-    /* 본문 상단 여백 충분히 확보 + 하단도 음성 바에 가리지 않게 여백 확보 */
+    /* 본문 영역 */
     main.reader-wrap {
       max-width: 720px;
       margin: 0 auto;
@@ -140,16 +140,16 @@
       min-height: 100vh;
     }
 
-    /* 이어듣기/앞부분 접힘 안내 배너 (article 바깥에 두어 TTS가 읽지 않음) */
+    /* 앞부분 숨김/복원 배너 (TTS 읽기 제외) */
     aside.resume-banner {
       display: none;
       margin-bottom: 16px;
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       background: var(--accent-soft);
       border: 1px solid var(--accent);
       color: var(--text);
-      font-size: 13px;
+      font-size: 12.5px;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -158,11 +158,6 @@
 
     aside.resume-banner.show {
       display: flex;
-    }
-
-    .banner-actions {
-      display: flex;
-      gap: 6px;
     }
 
     .mini-btn {
@@ -182,7 +177,7 @@
       color: #ffffff;
     }
 
-    /* 본문 영역: 삼성 브라우저 '소리 내어 읽기' 인식 대상 */
+    /* 본문: 삼성 브라우저 '소리 내어 읽기' 전용 영역 */
     article#novel-article h1#chunk-title {
       font-size: calc(var(--font-size) + 2px);
       line-height: 1.45;
@@ -202,7 +197,6 @@
       border-radius: 6px;
       padding: 3px 5px;
       color: var(--text);
-      transition: background 0.15s ease;
     }
 
     article#novel-article p.selected-para {
@@ -210,7 +204,7 @@
       outline: 1px solid var(--accent);
     }
 
-    /* 우측 엄지 영역 플로팅 퀵 컨트롤 (삼성 음성 바 위쪽 115px에 위치해 절대 가려지지 않음) */
+    /* 우측 엄지 영역 퀵 컨트롤 (음성 바 위쪽 배치) */
     nav.side-fab {
       position: fixed;
       right: 12px;
@@ -244,8 +238,7 @@
       align-items: center;
       justify-content: center;
       line-height: 1.15;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
 
     .fab-btn:disabled {
@@ -262,7 +255,7 @@
       color: var(--accent);
     }
 
-    /* 문단 터치 시 나타나는 '여기서부터 읽기' 액션 바 (음성 바보다 위쪽) */
+    /* 문단 터치 시 나타나는 미니 액션 바 */
     aside.para-action-bar {
       position: fixed;
       left: 12px;
@@ -492,8 +485,8 @@
 
   <header class="top-bar" aria-hidden="true">
     <div class="top-info-row">
-      <div class="book-title" id="book-title">소설 TTS 리더 v1.0</div>
-      <div class="progress-badge" id="progress-badge">샘플</div>
+      <div class="book-title" id="book-title">소설 TTS 리더 v1.1</div>
+      <div class="progress-badge" id="progress-badge">최적화</div>
     </div>
     <div class="top-tool-row">
       <button class="tool-btn" id="open-btn" type="button">📂 열기</button>
@@ -504,33 +497,27 @@
   </header>
 
   <main class="reader-wrap" id="reader-wrap">
-    <!-- 이어듣기 / 앞부분 접힘 제어 배너 (TTS 읽기 제외) -->
     <aside class="resume-banner" id="resume-banner" aria-hidden="true">
-      <span id="resume-banner-text">앞부분이 숨겨져 있습니다.</span>
-      <div class="banner-actions">
-        <button class="mini-btn primary" id="resume-apply-btn" type="button" style="display:none;">여기서부터 이어듣기</button>
-        <button class="mini-btn" id="show-all-btn" type="button">구간 처음부터 보기</button>
-      </div>
+      <span id="resume-banner-text">마지막 읽은 위치부터 시작합니다.</span>
+      <button class="mini-btn" id="show-all-btn" type="button">구간 처음부터 보기</button>
     </aside>
 
     <article id="novel-article">
-      <h1 id="chunk-title">소설 TTS 리더 v1.0 안내</h1>
+      <h1 id="chunk-title">소설 TTS 리더 v1.1 최적화 완료</h1>
       <div id="novel-content">
-        <p>정식 버전 v1.0으로 업그레이드되었습니다. 이제 삼성 브라우저의 하단 음성 재생 바가 떠 있어도 메뉴가 가려지지 않도록 모든 메뉴를 상단과 우측으로 재배치했습니다.</p>
-        <p>긴 구간을 듣다가 나갔다 들어와도 처음부터 다시 들으실 필요가 없습니다. 원하는 문단을 터치한 뒤 '여기서부터 듣기'를 누르거나, 오른쪽의 '여기' 버튼을 누르면 앞부분을 잠시 접어 삼성 브라우저가 정확히 그 문장부터 다시 읽어줍니다.</p>
-        <p>설정 메뉴에서 구간 길이를 짧은 구간(5분, 10분)부터 긴 구간(30분, 1시간, 3시간, 끝까지)까지 자유롭게 선택하실 수 있습니다.</p>
+        <p>v1.1 최적화 버전입니다. 소설 원문은 파일 열기 시 단 한 번만 저장하고, 읽은 위치만 초경량으로 즉시 기록하도록 구조를 개선해 배터리 소모와 저장 지연을 크게 줄였습니다.</p>
+        <p>이제 다음 구간이나 이전 구간 버튼을 누르면 페이지가 깔끔하게 전환되어 삼성 브라우저의 소리 내어 읽기가 자동으로 초기화됩니다. 새 구간으로 넘어간 뒤 바로 재생을 누르시면 됩니다.</p>
+        <p>창을 갑자기 닫았다가 다시 열어도 별도 책갈피 없이 마지막으로 보던 문단부터 자동으로 열리므로 바로 이어서 들으실 수 있습니다.</p>
       </div>
     </article>
   </main>
 
-  <!-- 우측 엄지 영역 퀵 버튼 (음성 바 위쪽) -->
   <nav class="side-fab" aria-hidden="true">
     <button class="fab-btn accent" id="mark-here-btn" type="button" title="현재 화면 위치부터 듣기">📍<span>여기</span></button>
     <button class="fab-btn" id="prev-btn" type="button">◀<span>이전</span></button>
     <button class="fab-btn" id="next-btn" type="button">▶<span>다음</span></button>
   </nav>
 
-  <!-- 문단 터치 시 나타나는 미니 액션 바 -->
   <aside class="para-action-bar" id="para-action-bar" aria-hidden="true">
     <span class="para-action-text" id="para-action-label">선택한 문단부터 시작</span>
     <button class="mini-btn primary" id="para-start-here-btn" type="button">▶ 여기서부터 듣기</button>
@@ -571,7 +558,7 @@
   <aside class="modal-backdrop" id="settings-modal" aria-hidden="true">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h2 class="modal-title">보기 및 읽기 설정 (v1.0)</h2>
+        <h2 class="modal-title">보기 및 읽기 설정 (v1.1)</h2>
         <button class="close-btn" data-close="settings-modal" type="button">닫기</button>
       </div>
 
@@ -618,13 +605,16 @@
           <span>TTS 특수문자 자동 정리 (===, *** 등)</span>
           <input type="checkbox" id="clean-tts-toggle" checked />
         </label>
+        <label class="toggle-row">
+          <span>재접속 시 마지막 위치부터 바로 이어듣기</span>
+          <input type="checkbox" id="auto-resume-toggle" checked />
+        </label>
       </div>
 
       <div class="hint-box">
-        <strong>이어듣기 사용 팁:</strong><br/>
-        • 듣다가 멈춘 위치의 <strong>문단을 터치</strong>하고 <strong>[▶ 여기서부터 듣기]</strong>를 누르면 앞부분이 잠시 접히고, 삼성 브라우저 '소리 내어 읽기'가 바로 그 문장부터 시작합니다.<br/>
-        • 앱을 나갔다 다시 들어와도 마지막 보던 문단을 자동 기억합니다.<br/>
-        • '끝까지'는 장편 소설(수백 화)일 경우 기기 사양에 따라 로딩이 느려지거나 삼성 브라우저 읽기가 제한될 수 있어, 평소에는 <strong>30분~1시간</strong> 또는 <strong>짧은 5~10분</strong> 구간을 권장합니다.
+        <strong>v1.1 최적화 안내:</strong><br/>
+        • 구간 이동(◀ 이전 / ▶ 다음) 시 페이지 주소가 갱신되어 삼성 브라우저 소리 내어 읽기가 깔끔하게 초기화됩니다.<br/>
+        • 원문 파일은 열 때 1회만 저장되고, 읽은 위치만 초경량으로 자동 저장되어 창을 갑자기 닫아도 마지막 위치가 안전하게 유지됩니다.
       </div>
     </div>
   </aside>
@@ -634,21 +624,23 @@
     const STORE_NAME = "books";
     const BOOK_KEY = "current_book";
     const PREFS_KEY = "novel_v1_prefs";
+    const PROGRESS_KEY = "novel_v1_progress";
 
     let state = {
       title: "",
       rawText: "",
       chunks: [],
       currentChunk: 0,
-      startPara: 0,      // 현재 구간에서 실제로 DOM에 띄우는 시작 문단 (이어듣기 컷오프)
-      savedPara: 0,      // 마지막으로 읽고/보고 있던 문단 위치
-      selectedPara: -1,  // 사용자가 터치해 선택한 문단
+      startPara: 0,
+      savedPara: 0,
+      selectedPara: -1,
       prefs: {
         fontSize: 19,
         lineHeight: 1.8,
         theme: "amoled",
         chunkChars: 10500,
-        cleanTts: true
+        cleanTts: true,
+        autoResume: true
       }
     };
 
@@ -668,7 +660,6 @@
       readerWrap: document.getElementById("reader-wrap"),
       resumeBanner: document.getElementById("resume-banner"),
       resumeBannerText: document.getElementById("resume-banner-text"),
-      resumeApplyBtn: document.getElementById("resume-apply-btn"),
       showAllBtn: document.getElementById("show-all-btn"),
       paraActionBar: document.getElementById("para-action-bar"),
       paraActionLabel: document.getElementById("para-action-label"),
@@ -683,7 +674,8 @@
       fontSizeVal: document.getElementById("font-size-val"),
       lineHeightSlider: document.getElementById("line-height-slider"),
       lineHeightVal: document.getElementById("line-height-val"),
-      cleanTtsToggle: document.getElementById("clean-tts-toggle")
+      cleanTtsToggle: document.getElementById("clean-tts-toggle"),
+      autoResumeToggle: document.getElementById("auto-resume-toggle")
     };
 
     let toastTimer = null;
@@ -694,7 +686,7 @@
       toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2200);
     }
 
-    // IndexedDB
+    // IndexedDB: 소설 원문은 파일 열기 시 단 1회만 저장 (배터리·I/O 최적화)
     function openDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, 1);
@@ -709,24 +701,17 @@
       });
     }
 
-    async function saveBookToDB() {
-      if (!state.rawText) return;
-      try {
-        const db = await openDB();
+    async function saveBookRawOnce(title, rawText) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, "readwrite");
-        tx.objectStore(STORE_NAME).put({
-          title: state.title,
-          rawText: state.rawText,
-          currentChunk: state.currentChunk,
-          startPara: state.startPara,
-          savedPara: state.savedPara
-        }, BOOK_KEY);
-      } catch (e) {
-        console.warn("DB save error:", e);
-      }
+        tx.objectStore(STORE_NAME).put({ title, rawText }, BOOK_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
     }
 
-    async function loadBookFromDB() {
+    async function loadBookRawFromDB() {
       try {
         const db = await openDB();
         return new Promise((resolve) => {
@@ -735,6 +720,28 @@
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => resolve(null);
         });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // 초경량 진도 저장 (동기식 localStorage: 창을 급히 닫아도 즉시 저장됨)
+    function saveProgressSync() {
+      if (!state.title) return;
+      try {
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+          title: state.title,
+          currentChunk: state.currentChunk,
+          startPara: state.startPara,
+          savedPara: state.savedPara
+        }));
+      } catch (e) {}
+    }
+
+    function loadProgressSync() {
+      try {
+        const raw = localStorage.getItem(PROGRESS_KEY);
+        return raw ? JSON.parse(raw) : null;
       } catch (e) {
         return null;
       }
@@ -749,7 +756,9 @@
     }
 
     function savePrefs() {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
+      } catch (e) {}
     }
 
     function applyPrefs() {
@@ -767,6 +776,7 @@
       el.lineHeightSlider.value = p.lineHeight;
       el.lineHeightVal.textContent = p.lineHeight.toFixed(2);
       el.cleanTtsToggle.checked = p.cleanTts;
+      el.autoResumeToggle.checked = p.autoResume;
 
       document.querySelectorAll("#theme-chips .chip").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.theme === p.theme);
@@ -797,12 +807,8 @@
 
       if (!allParas.length) return [];
 
-      // maxChars === 0 이면 '끝까지' (전체 1개 구간)
       if (maxChars === 0) {
-        return [{
-          title: "전체 보기",
-          paragraphs: allParas
-        }];
+        return [{ title: "전체 보기", paragraphs: allParas }];
       }
 
       const chunks = [];
@@ -852,6 +858,33 @@
       return chunks;
     }
 
+    // URL 파라미터 전환으로 삼성 브라우저 '소리 내어 읽기' 강제 초기화
+    function navigateToLocation(chunkIdx, paraIdx = 0) {
+      if (!state.chunks.length) return;
+      const safeChunk = Math.max(0, Math.min(chunkIdx, state.chunks.length - 1));
+      const maxPara = Math.max(0, state.chunks[safeChunk].paragraphs.length - 1);
+      const safePara = Math.max(0, Math.min(paraIdx, maxPara));
+
+      state.currentChunk = safeChunk;
+      state.startPara = safePara;
+      state.savedPara = safePara;
+      saveProgressSync();
+
+      const url = new URL(window.location.href);
+      url.searchParams.set("c", String(safeChunk + 1));
+      if (safePara > 0) {
+        url.searchParams.set("p", String(safePara + 1));
+      } else {
+        url.searchParams.delete("p");
+      }
+      try { sessionStorage.setItem("novel_nav_intent", "1"); } catch (e) {}
+      if (url.toString() === window.location.href) {
+        window.location.reload();
+      } else {
+        window.location.replace(url.toString());
+      }
+    }
+
     function clearParaSelection() {
       state.selectedPara = -1;
       el.paraActionBar.classList.remove("open");
@@ -860,32 +893,17 @@
       });
     }
 
-    function updateResumeBanner(offerSavedPara = false) {
-      const chunk = state.chunks[state.currentChunk];
-      if (!chunk) {
-        el.resumeBanner.classList.remove("show");
-        return;
-      }
-
-      if (state.startPara > 0) {
-        el.resumeBannerText.textContent = `📌 ${state.startPara + 1}번째 문단부터 시작 중 (앞 ${state.startPara}문단 숨김)`;
-        el.resumeApplyBtn.style.display = "none";
-        el.showAllBtn.style.display = "inline-block";
-        el.resumeBanner.classList.add("show");
-      } else if (offerSavedPara && state.savedPara > 2 && state.savedPara < chunk.paragraphs.length) {
-        el.resumeBannerText.textContent = `📌 아까 보던 위치(${state.savedPara + 1}번째 문단)가 저장되어 있습니다.`;
-        el.resumeApplyBtn.style.display = "inline-block";
-        el.showAllBtn.style.display = "none";
+    function updateResumeBanner() {
+      if (state.chunks.length && state.startPara > 0) {
+        el.resumeBannerText.textContent = `📌 ${state.startPara + 1}번째 문단부터 이어듣기 준비됨 (앞 ${state.startPara}문단 숨김)`;
         el.resumeBanner.classList.add("show");
       } else {
         el.resumeBanner.classList.remove("show");
       }
     }
 
-    function renderCurrentChunk(options = {}) {
-      const { scrollToPara = -1, offerSavedPara = false } = options;
+    function renderCurrentChunk(scrollToPara = -1) {
       if (!state.chunks.length) return;
-
       clearParaSelection();
 
       const idx = Math.max(0, Math.min(state.currentChunk, state.chunks.length - 1));
@@ -920,20 +938,19 @@
       el.novelContent.innerHTML = "";
       el.novelContent.appendChild(frag);
 
-      updateResumeBanner(offerSavedPara);
-      saveBookToDB();
+      updateResumeBanner();
+      saveProgressSync();
 
       if (scrollToPara >= state.startPara) {
         const target = document.getElementById("scroll-target");
         if (target) {
-          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.scrollIntoView({ behavior: "instant", block: "center" });
           return;
         }
       }
       window.scrollTo({ top: 0, behavior: "instant" });
     }
 
-    // 현재 화면 상단 근처에 보이는 문단 인덱스 찾기
     function getTopVisibleParaIndex() {
       const paras = el.novelContent.querySelectorAll("p");
       const threshold = 112;
@@ -946,28 +963,31 @@
       return state.startPara;
     }
 
-    // 스크롤 멈출 때 현재 문단 자동 저장
+    function syncCurrentScrollPosition() {
+      if (!state.chunks.length) return;
+      const visIdx = getTopVisibleParaIndex();
+      if (visIdx !== state.savedPara) {
+        state.savedPara = visIdx;
+      }
+      saveProgressSync();
+    }
+
+    // 스크롤 멈춤 + 백그라운드 전환 + 창 닫기 직전에 초경량 즉시 저장
     let scrollSaveTimer = null;
     window.addEventListener("scroll", () => {
       if (!state.chunks.length) return;
       clearTimeout(scrollSaveTimer);
-      scrollSaveTimer = setTimeout(() => {
-        const visIdx = getTopVisibleParaIndex();
-        if (visIdx !== state.savedPara) {
-          state.savedPara = visIdx;
-          saveBookToDB();
-        }
-      }, 450);
+      scrollSaveTimer = setTimeout(syncCurrentScrollPosition, 300);
     }, { passive: true });
 
-    function applyStartFromPara(paraIdx) {
-      const chunk = state.chunks[state.currentChunk];
-      if (!chunk) return;
-      state.startPara = Math.max(0, Math.min(paraIdx, chunk.paragraphs.length - 1));
-      state.savedPara = state.startPara;
-      renderCurrentChunk();
-      showToast(`${state.startPara + 1}번째 문단부터 시작! 이제 소리 내어 읽기를 누르세요.`);
-    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        syncCurrentScrollPosition();
+      }
+    });
+
+    window.addEventListener("pagehide", syncCurrentScrollPosition);
+    window.addEventListener("beforeunload", syncCurrentScrollPosition);
 
     function decodeKoreanBuffer(buffer) {
       try {
@@ -983,19 +1003,19 @@
       if (!file) return;
       const buffer = await file.arrayBuffer();
       const text = decodeKoreanBuffer(buffer);
-      state.title = file.name.replace(/\.txt$/i, "");
-      state.rawText = text;
-      state.chunks = buildChunks(text, state.prefs.chunkChars);
-      state.currentChunk = 0;
-      state.startPara = 0;
-      state.savedPara = 0;
+      const title = file.name.replace(/\.txt$/i, "");
+      const chunks = buildChunks(text, state.prefs.chunkChars);
 
-      if (!state.chunks.length) {
+      if (!chunks.length) {
         alert("읽을 수 있는 텍스트 내용이 없습니다.");
         return;
       }
-      renderCurrentChunk();
-      showToast(`불러오기 완료 (총 ${state.chunks.length}구간)`);
+
+      await saveBookRawOnce(title, text);
+      state.title = title;
+      state.rawText = text;
+      state.chunks = chunks;
+      navigateToLocation(0, 0);
     }
 
     function openModal(id) {
@@ -1023,11 +1043,8 @@
         const preview = (chunk.paragraphs[0] || "").slice(0, 48);
         btn.innerHTML = `<div class="result-meta">${idx + 1}구간 · ${escapeHtml(chunk.title)}</div><div class="result-snippet">${escapeHtml(preview)}</div>`;
         btn.addEventListener("click", () => {
-          state.currentChunk = idx;
-          state.startPara = 0;
-          state.savedPara = 0;
-          renderCurrentChunk();
           closeModal("toc-modal");
+          navigateToLocation(idx, 0);
         });
         frag.appendChild(btn);
       });
@@ -1051,7 +1068,7 @@
         const paras = state.chunks[c].paragraphs;
         for (let p = 0; p < paras.length && hits.length < 50; p++) {
           if (paras[p].toLowerCase().includes(q)) {
-            hits.push({ chunkIdx: c, paraIdx: p, title: state.chunks[c].title, text: paras[p] });
+            hits.push({ chunkIdx: c, paraIdx: p, text: paras[p] });
           }
         }
       }
@@ -1068,12 +1085,8 @@
         btn.className = "result-item";
         btn.innerHTML = `<div class="result-meta">${hit.chunkIdx + 1}구간 · ${hit.paraIdx + 1}번째 문단</div><div class="result-snippet">${escapeHtml(hit.text.slice(0, 90))}</div>`;
         btn.addEventListener("click", () => {
-          state.currentChunk = hit.chunkIdx;
-          state.startPara = hit.paraIdx;
-          state.savedPara = hit.paraIdx;
-          renderCurrentChunk();
           closeModal("search-modal");
-          showToast("찾은 문단부터 바로 읽을 수 있게 맞췄습니다.");
+          navigateToLocation(hit.chunkIdx, hit.paraIdx);
         });
         frag.appendChild(btn);
       });
@@ -1092,45 +1105,33 @@
     });
 
     el.prevBtn.addEventListener("click", () => {
-      if (state.currentChunk > 0) {
-        state.currentChunk--;
-        state.startPara = 0;
-        state.savedPara = 0;
-        renderCurrentChunk();
+      if (state.chunks.length && state.currentChunk > 0) {
+        navigateToLocation(state.currentChunk - 1, 0);
       }
     });
 
     el.nextBtn.addEventListener("click", () => {
-      if (state.currentChunk < state.chunks.length - 1) {
-        state.currentChunk++;
-        state.startPara = 0;
-        state.savedPara = 0;
-        renderCurrentChunk();
+      if (state.chunks.length && state.currentChunk < state.chunks.length - 1) {
+        navigateToLocation(state.currentChunk + 1, 0);
       }
     });
 
-    // 우측 '📍 여기' 버튼: 현재 화면 맨 위 문단부터 바로 이어듣기 설정
     el.markHereBtn.addEventListener("click", () => {
       if (!state.chunks.length) {
         showToast("먼저 소설 .txt 파일을 열어주세요.");
         return;
       }
       const topIdx = getTopVisibleParaIndex();
-      applyStartFromPara(topIdx);
-    });
-
-    el.resumeApplyBtn.addEventListener("click", () => {
-      applyStartFromPara(state.savedPara);
+      navigateToLocation(state.currentChunk, topIdx);
     });
 
     el.showAllBtn.addEventListener("click", () => {
       const prevStart = state.startPara;
       state.startPara = 0;
-      renderCurrentChunk({ scrollToPara: prevStart });
+      renderCurrentChunk(prevStart);
       showToast("구간 처음부터 전체 내용을 다시 표시합니다.");
     });
 
-    // 문단 터치 시 '여기서부터 듣기' 선택 바 표시
     el.novelContent.addEventListener("click", (e) => {
       const p = e.target.closest("p");
       if (!p || !state.chunks.length) return;
@@ -1152,13 +1153,12 @@
 
     el.paraStartHereBtn.addEventListener("click", () => {
       if (state.selectedPara >= 0) {
-        applyStartFromPara(state.selectedPara);
+        navigateToLocation(state.currentChunk, state.selectedPara);
       }
     });
 
     el.paraCancelBtn.addEventListener("click", clearParaSelection);
 
-    // 여백 터치 시 UI 숨김/표시 토글
     el.readerWrap.addEventListener("click", (e) => {
       if (e.target.closest("p") || e.target.closest("aside")) return;
       if (window.getSelection().toString().length > 0) return;
@@ -1222,11 +1222,8 @@
         savePrefs();
         if (state.rawText) {
           state.chunks = buildChunks(state.rawText, newChars);
-          state.currentChunk = Math.min(Math.floor(oldRatio * state.chunks.length), Math.max(0, state.chunks.length - 1));
-          state.startPara = 0;
-          state.savedPara = 0;
-          renderCurrentChunk();
-          showToast(newChars === 0 ? "전체 구간(끝까지)으로 전환했습니다." : `총 ${state.chunks.length}구간으로 재분할했습니다.`);
+          const nextChunk = Math.min(Math.floor(oldRatio * state.chunks.length), Math.max(0, state.chunks.length - 1));
+          navigateToLocation(nextChunk, 0);
         }
       });
     });
@@ -1236,23 +1233,66 @@
       savePrefs();
       if (state.rawText) {
         state.chunks = buildChunks(state.rawText, state.prefs.chunkChars);
-        state.startPara = 0;
-        renderCurrentChunk();
+        navigateToLocation(state.currentChunk, 0);
       }
+    });
+
+    el.autoResumeToggle.addEventListener("change", (e) => {
+      state.prefs.autoResume = e.target.checked;
+      savePrefs();
     });
 
     async function init() {
       loadPrefs();
-      const saved = await loadBookFromDB();
-      if (saved && saved.rawText) {
-        state.title = saved.title;
-        state.rawText = saved.rawText;
-        state.chunks = buildChunks(saved.rawText, state.prefs.chunkChars);
-        state.currentChunk = Math.min(saved.currentChunk || 0, Math.max(0, state.chunks.length - 1));
-        state.startPara = saved.startPara || 0;
-        state.savedPara = saved.savedPara || 0;
-        renderCurrentChunk({ offerSavedPara: true });
+      const savedBook = await loadBookRawFromDB();
+      if (!savedBook || !savedBook.rawText) {
+        el.prevBtn.disabled = true;
+        el.nextBtn.disabled = true;
+        return;
       }
+
+      state.title = savedBook.title || "소설";
+      state.rawText = savedBook.rawText;
+      state.chunks = buildChunks(savedBook.rawText, state.prefs.chunkChars);
+      if (!state.chunks.length) return;
+
+      const params = new URLSearchParams(window.location.search);
+      const urlC = params.get("c");
+      const urlP = params.get("p");
+      const prog = loadProgressSync();
+      let isNavIntent = false;
+      try {
+        isNavIntent = sessionStorage.getItem("novel_nav_intent") === "1";
+        sessionStorage.removeItem("novel_nav_intent");
+      } catch (e) {}
+
+      if (isNavIntent && urlC !== null) {
+        // 구간 이동 또는 이어듣기 버튼 클릭으로 진입한 경우
+        const cIdx = Math.max(0, Math.min(parseInt(urlC, 10) - 1 || 0, state.chunks.length - 1));
+        const maxP = Math.max(0, state.chunks[cIdx].paragraphs.length - 1);
+        const pIdx = urlP !== null ? Math.max(0, Math.min(parseInt(urlP, 10) - 1 || 0, maxP)) : 0;
+        state.currentChunk = cIdx;
+        state.startPara = pIdx;
+        state.savedPara = pIdx;
+      } else if (prog && prog.title === state.title) {
+        // 일반 재접속: localStorage의 초경량 진도에서 바로 복구
+        const cIdx = Math.max(0, Math.min(prog.currentChunk || 0, state.chunks.length - 1));
+        const maxP = Math.max(0, state.chunks[cIdx].paragraphs.length - 1);
+        const lastP = Math.max(0, Math.min(prog.savedPara || prog.startPara || 0, maxP));
+        state.currentChunk = cIdx;
+        state.savedPara = lastP;
+        state.startPara = state.prefs.autoResume ? lastP : 0;
+      } else {
+        // v1.0에서 업그레이드 직후 최초 1회 호환 복구
+        const cIdx = Math.max(0, Math.min(savedBook.currentChunk || 0, state.chunks.length - 1));
+        const maxP = Math.max(0, state.chunks[cIdx].paragraphs.length - 1);
+        const lastP = Math.max(0, Math.min(savedBook.savedPara || savedBook.startPara || 0, maxP));
+        state.currentChunk = cIdx;
+        state.savedPara = lastP;
+        state.startPara = state.prefs.autoResume ? lastP : 0;
+      }
+
+      renderCurrentChunk();
     }
 
     init();
