@@ -267,10 +267,10 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
 
     private fun cleanTextForTts(text: String): String {
         return text
-            .replace(Regex("[=*\-_~─━■□◆◇★☆•·]{2,}"), " ")
-            .replace(Regex("\.{3,}|…+"), ", ")
-            .replace(Regex("[\[\]<>「」『』]"), " ")
-            .replace(Regex("\s+"), " ")
+            .replace(Regex("[=*\\-_~─━■□◆◇★☆•·]{2,}"), " ")
+            .replace(Regex("\\.{3,}|…+"), ", ")
+            .replace(Regex("[\\[\\]<>「」『』]"), " ")
+            .replace(Regex("\\s+"), " ")
             .trim()
     }
 

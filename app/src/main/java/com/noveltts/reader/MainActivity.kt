@@ -477,13 +477,9 @@ private fun decodeKoreanText(bytes: ByteArray): String {
 }
 
 private fun splitParagraphs(text: String): List<String> {
-    return text.replace("
-", "
-")
-        .replace("", "
-")
-        .split("
-")
+    return text.replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .split("\n")
         .map { it.trim() }
         .filter { it.isNotEmpty() }
 }
