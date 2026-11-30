@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>소설 TTS 리더 (삼성 브라우저 베타)</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --text: #d8d8d8;
+      --sub: #888888;
+      --bar: #121214;
+      --border: #26262a;
+      --accent: #3b82f6;
+      --highlight: #1e2d42;
+      --font-size: 19px;
+      --line-height: 1.75;
+    }
+
+    body[data-theme="dark"] {
+      --bg: #1a1b1e;
+      --text: #e2e2e6;
+      --sub: #9a9aa4;
+      --bar: #24262b;
+      --border: #33363d;
+      --highlight: #2c3545;
+    }
+
+    body[data-theme="sepia"] {
+      --bg: #f5ecd7;
+      --text: #3b2f20;
+      --sub: #7a6750;
+      --bar: #ebe0c7;
+      --border: #d8c8a8;
+      --highlight: #e6d4b0;
+    }
+
+    body[data-theme="light"] {
+      --bg: #ffffff;
+      --text: #1c1c1e;
+      --sub: #6c6c70;
+      --bar: #f2f2f7;
+      --border: #dcdce2;
+      --highlight: #dcebff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    /* 상단 상태바 */
+    header.top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      background: var(--bar);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform 0.2s ease;
+    }
+
+    body.ui-hidden header.top-bar {
+      transform: translateY(-100%);
+    }
+
+    .book-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .progress-badge {
+      font-size: 12px;
+      color: var(--sub);
+      white-space: nowrap;
+    }
+
+    /* 본문 영역: 삼성 브라우저 '소리 내어 읽기' 인식 대상 */
+    main.reader-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 62px 20px 136px 20px;
+      min-height: 100vh;
+    }
+
+    article#novel-article h1#chunk-title {
+      font-size: calc(var(--font-size) + 2px);
+      line-height: 1.4;
+      margin: 0 0 22px 0;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    article#novel-article p {
+      font-size: var(--font-size);
+      line-height: var(--line-height);
+      margin: 0 0 1em 0;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      border-radius: 6px;
+      padding: 2px 4px;
+    }
+
+    article#novel-article p.search-hit {
+      background: var(--highlight);
+    }
+
+    /* 하단 한 손 조작(Thumb Zone) 바 */
+    nav.bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      background: var(--bar);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+      transition: transform 0.2s ease;
+    }
+
+    body.ui-hidden nav.bottom-bar {
+      transform: translateY(100%);
+    }
+
+    .chunk-nav-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .chunk-btn {
+      flex: 1;
+      height: 44px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chunk-btn:disabled {
+      opacity: 0.35;
+    }
+
+    .chunk-indicator {
+      min-width: 86px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--sub);
+      font-weight: 600;
+    }
+
+    .tool-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .tool-btn {
+      height: 42px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .tool-btn:active {
+      background: var(--border);
+    }
+
+    /* 모달 공통 */
+    aside.modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    aside.modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: var(--bar);
+      color: var(--text);
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      border-top: 1px solid var(--border);
+      padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .close-btn {
+      border: none;
+      background: var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .setting-group {
+      margin-bottom: 18px;
+    }
+
+    .setting-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--sub);
+      margin-bottom: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .search-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .text-input {
+      flex: 1;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .primary-btn {
+      height: 42px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-item {
+      text-align: left;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .result-meta {
+      font-size: 11px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .result-snippet {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      font-size: 14px;
+    }
+
+    .hint-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--sub);
+    }
+
+    #file-input {
+      display: none;
+    }
+  </style>
+</head>
+<body data-theme="amoled">
+
+  <header class="top-bar" aria-hidden="true">
+    <div class="book-title" id="book-title">소설 TTS 리더 (베타)</div>
+    <div class="progress-badge" id="progress-badge">샘플</div>
+  </header>
+
+  <main class="reader-wrap" id="reader-wrap">
+    <article id="novel-article">
+      <h1 id="chunk-title">삼성 브라우저 소리 내어 읽기 테스트</h1>
+      <div id="novel-content">
+        <p>환영합니다. 이 화면은 삼성 인터넷 브라우저의 내장 '소리 내어 읽기' 기능에 맞춰 설계된 소설 전용 뷰어 베타 버전입니다.</p>
+        <p>지금 바로 삼성 브라우저 하단 메뉴에서 반짝이 아이콘 또는 점 세 개 메뉴를 눌러 '소리 내어 읽기'를 실행해 보세요. 자연스러운 삼성 고음질 음성으로 이 문장을 바로 읽어주며, 화면을 꺼도 계속 재생됩니다.</p>
+        <p>소설을 들으시려면 화면 아래쪽의 '열기' 버튼을 눌러 휴대폰에 저장된 텍스트 파일을 선택하시면 됩니다. 한글 인코딩은 자동으로 인식하며, 긴 소설은 설정한 분량에 맞춰 자동으로 구간을 나누어 보여줍니다.</p>
+        <p>취침 전에는 설정에서 구간 분량을 10분이나 20분으로 맞춰 두시면, 해당 구간이 끝날 때 자연스럽게 낭독이 멈추는 슬립 타이머처럼 활용하실 수 있습니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <nav class="bottom-bar" aria-hidden="true">
+    <div class="chunk-nav-row">
+      <button class="chunk-btn" id="prev-btn" type="button">◀ 이전 구간</button>
+      <div class="chunk-indicator" id="chunk-indicator">1 / 1</div>
+      <button class="chunk-btn" id="next-btn" type="button">다음 구간 ▶</button>
+    </div>
+    <div class="tool-row">
+      <button class="tool-btn" id="open-btn" type="button">📂 열기</button>
+      <button class="tool-btn" id="toc-btn" type="button">📑 구간</button>
+      <button class="tool-btn" id="search-btn" type="button">🔍 찾기</button>
+      <button class="tool-btn" id="settings-btn" type="button">⚙️ 설정</button>
+    </div>
+  </nav>
+
+  <input type="file" id="file-input" accept=".txt,text/plain,*/*" />
+
+  <!-- 구간 이동 모달 -->
+  <aside class="modal-backdrop" id="toc-modal" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">구간(목차) 바로가기</h2>
+        <button class="close-btn" data-close="toc-modal" type="button">닫기</button>
+      </div>
+      <div class="result-list" id="toc-list"></div>
+    </div>
+  </aside>
+
+  <!-- 검색 모달 -->
+  <aside class="modal-backdrop" id="search-modal" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">본문 위치 찾기</h2>
+        <button class="close-btn" data-close="search-modal" type="button">닫기</button>
+      </div>
+      <div class="search-input-row">
+        <input type="text" id="search-input" class="text-input" placeholder="검색어 입력 (2글자 이상)" />
+        <button class="primary-btn" id="search-run-btn" type="button">검색</button>
+      </div>
+      <div class="result-list" id="search-results"></div>
+    </div>
+  </aside>
+
+  <!-- 설정 모달 -->
+  <aside class="modal-backdrop" id="settings-modal" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">보기 및 읽기 설정</h2>
+        <button class="close-btn" data-close="settings-modal" type="button">닫기</button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">
+          <span>글자 크기</span>
+          <span id="font-size-val">19px</span>
+        </div>
+        <input type="range" id="font-size-slider" min="14" max="30" step="1" value="19" />
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">
+          <span>줄 간격</span>
+          <span id="line-height-val">1.75</span>
+        </div>
+        <input type="range" id="line-height-slider" min="1.4" max="2.2" step="0.05" value="1.75" />
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span>배경 테마</span></div>
+        <div class="chip-row" id="theme-chips">
+          <button class="chip active" data-theme="amoled" type="button">절전 블랙</button>
+          <button class="chip" data-theme="dark" type="button">다크</button>
+          <button class="chip" data-theme="sepia" type="button">세피아</button>
+          <button class="chip" data-theme="light" type="button">화이트</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span>한 번에 읽는 구간 분량 (슬립 타이머 대용)</span></div>
+        <div class="chip-row" id="chunk-size-chips">
+          <button class="chip" data-chars="3500" type="button">약 10분</button>
+          <button class="chip active" data-chars="7000" type="button">약 20분</button>
+          <button class="chip" data-chars="10500" type="button">약 30분</button>
+          <button class="chip" data-chars="20000" type="button">약 60분</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label class="toggle-row">
+          <span>TTS 특수문자 자동 정리 (===, *** 등)</span>
+          <input type="checkbox" id="clean-tts-toggle" checked />
+        </label>
+      </div>
+
+      <div class="hint-box">
+        <strong>사용 팁:</strong> 본문을 가볍게 한 번 터치하면 위·아래 메뉴를 숨기거나 다시 띄울 수 있습니다. 구간을 바꾼 뒤 삼성 브라우저의 '소리 내어 읽기'를 누르면 해당 구간 처음부터 자연스럽게 읽어줍니다.
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    const DB_NAME = "NovelReaderBetaDB";
+    const STORE_NAME = "books";
+    const BOOK_KEY = "current_book";
+    const PREFS_KEY = "novel_beta_prefs";
+
+    let state = {
+      title: "",
+      rawText: "",
+      chunks: [],
+      currentChunk: 0,
+      prefs: {
+        fontSize: 19,
+        lineHeight: 1.75,
+        theme: "amoled",
+        chunkChars: 7000,
+        cleanTts: true
+      }
+    };
+
+    const el = {
+      bookTitle: document.getElementById("book-title"),
+      progressBadge: document.getElementById("progress-badge"),
+      chunkTitle: document.getElementById("chunk-title"),
+      novelContent: document.getElementById("novel-content"),
+      chunkIndicator: document.getElementById("chunk-indicator"),
+      prevBtn: document.getElementById("prev-btn"),
+      nextBtn: document.getElementById("next-btn"),
+      openBtn: document.getElementById("open-btn"),
+      tocBtn: document.getElementById("toc-btn"),
+      searchBtn: document.getElementById("search-btn"),
+      settingsBtn: document.getElementById("settings-btn"),
+      fileInput: document.getElementById("file-input"),
+      readerWrap: document.getElementById("reader-wrap"),
+      tocList: document.getElementById("toc-list"),
+      searchInput: document.getElementById("search-input"),
+      searchRunBtn: document.getElementById("search-run-btn"),
+      searchResults: document.getElementById("search-results"),
+      fontSizeSlider: document.getElementById("font-size-slider"),
+      fontSizeVal: document.getElementById("font-size-val"),
+      lineHeightSlider: document.getElementById("line-height-slider"),
+      lineHeightVal: document.getElementById("line-height-val"),
+      cleanTtsToggle: document.getElementById("clean-tts-toggle")
+    };
+
+    // IndexedDB 헬퍼
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveBookToDB(bookData) {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(bookData, BOOK_KEY);
+      } catch (e) {
+        console.warn("DB save error:", e);
+      }
+    }
+
+    async function loadBookFromDB() {
+      try {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).get(BOOK_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function loadPrefs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+        state.prefs = { ...state.prefs, ...saved };
+      } catch (e) {}
+      applyPrefs();
+    }
+
+    function savePrefs() {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
+    }
+
+    function applyPrefs() {
+      const p = state.prefs;
+      document.documentElement.style.setProperty("--font-size", p.fontSize + "px");
+      document.documentElement.style.setProperty("--line-height", String(p.lineHeight));
+      document.body.setAttribute("data-theme", p.theme);
+
+      const themeColors = { amoled: "#000000", dark: "#1a1b1e", sepia: "#f5ecd7", light: "#ffffff" };
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", themeColors[p.theme] || "#000000");
+
+      el.fontSizeSlider.value = p.fontSize;
+      el.fontSizeVal.textContent = p.fontSize + "px";
+      el.lineHeightSlider.value = p.lineHeight;
+      el.lineHeightVal.textContent = p.lineHeight.toFixed(2);
+      el.cleanTtsToggle.checked = p.cleanTts;
+
+      document.querySelectorAll("#theme-chips .chip").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.theme === p.theme);
+      });
+      document.querySelectorAll("#chunk-size-chips .chip").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.chars) === p.chunkChars);
+      });
+    }
+
+    function cleanParagraph(line) {
+      if (!state.prefs.cleanTts) return line;
+      return line
+        .replace(/[=*\-_~─━■□◆◇★☆•·]{3,}/g, " ")
+        .replace(/\.{4,}|…{2,}/g, "…")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function buildChunks(rawText, maxChars) {
+      const lines = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+      const chunks = [];
+      let currentParas = [];
+      let currentLen = 0;
+      let currentHeading = "";
+
+      const headingRegex = /^(제\s*\d+\s*[화장회편부권]|chapter\s*\d+|\d+\s*[화장회]\b|프롤로그|에필로그)/i;
+
+      for (let i = 0; i < lines.length; i++) {
+        const trimmed = lines[i].trim();
+        if (!trimmed) continue;
+
+        const cleaned = cleanParagraph(trimmed);
+        if (!cleaned) continue;
+
+        // 새 챕터가 나오고 현재 구간이 절반 이상 찼으면 자연스럽게 구간 분할
+        if (headingRegex.test(cleaned) && currentLen >= maxChars * 0.45 && currentParas.length > 0) {
+          chunks.push({
+            title: currentHeading || `구간 ${chunks.length + 1}`,
+            paragraphs: currentParas
+          });
+          currentParas = [];
+          currentLen = 0;
+          currentHeading = cleaned.slice(0, 36);
+        }
+
+        if (!currentHeading && headingRegex.test(cleaned)) {
+          currentHeading = cleaned.slice(0, 36);
+        }
+
+        currentParas.push(cleaned);
+        currentLen += cleaned.length;
+
+        if (currentLen >= maxChars) {
+          chunks.push({
+            title: currentHeading || `구간 ${chunks.length + 1}`,
+            paragraphs: currentParas
+          });
+          currentParas = [];
+          currentLen = 0;
+          currentHeading = "";
+        }
+      }
+
+      if (currentParas.length > 0) {
+        chunks.push({
+          title: currentHeading || `구간 ${chunks.length + 1}`,
+          paragraphs: currentParas
+        });
+      }
+
+      return chunks;
+    }
+
+    function renderCurrentChunk(highlightParaIndex = -1) {
+      if (!state.chunks.length) return;
+
+      const idx = Math.max(0, Math.min(state.currentChunk, state.chunks.length - 1));
+      state.currentChunk = idx;
+      const chunk = state.chunks[idx];
+      const total = state.chunks.length;
+      const pct = (((idx + 1) / total) * 100).toFixed(1);
+
+      el.bookTitle.textContent = state.title;
+      el.progressBadge.textContent = `${idx + 1}/${total} (${pct}%)`;
+      el.chunkIndicator.textContent = `${idx + 1} / ${total}`;
+      el.chunkTitle.textContent = `${state.title} — ${chunk.title} (${idx + 1}/${total})`;
+
+      el.prevBtn.disabled = idx === 0;
+      el.nextBtn.disabled = idx === total - 1;
+
+      const frag = document.createDocumentFragment();
+      chunk.paragraphs.forEach((text, pIdx) => {
+        const p = document.createElement("p");
+        p.textContent = text;
+        if (pIdx === highlightParaIndex) {
+          p.className = "search-hit";
+          p.id = "search-target";
+        }
+        frag.appendChild(p);
+      });
+
+      el.novelContent.innerHTML = "";
+      el.novelContent.appendChild(frag);
+
+      saveBookToDB({
+        title: state.title,
+        rawText: state.rawText,
+        currentChunk: state.currentChunk
+      });
+
+      if (highlightParaIndex >= 0) {
+        const target = document.getElementById("search-target");
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function decodeKoreanBuffer(buffer) {
+      try {
+        const utf8 = new TextDecoder("utf-8", { fatal: true });
+        return utf8.decode(buffer).replace(/^\uFEFF/, "");
+      } catch (e) {
+        const euckr = new TextDecoder("euc-kr");
+        return euckr.decode(buffer);
+      }
+    }
+
+    async function handleFileSelect(file) {
+      if (!file) return;
+      const buffer = await file.arrayBuffer();
+      const text = decodeKoreanBuffer(buffer);
+      state.title = file.name.replace(/\.txt$/i, "");
+      state.rawText = text;
+      state.chunks = buildChunks(text, state.prefs.chunkChars);
+      state.currentChunk = 0;
+
+      if (!state.chunks.length) {
+        alert("읽을 수 있는 텍스트 내용이 없습니다.");
+        return;
+      }
+      renderCurrentChunk();
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function renderToc() {
+      el.tocList.innerHTML = "";
+      if (!state.chunks.length) {
+        el.tocList.innerHTML = '<div class="hint-box">먼저 소설 .txt 파일을 불러오세요.</div>';
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      state.chunks.forEach((chunk, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "result-item";
+        if (idx === state.currentChunk) {
+          btn.style.borderColor = "var(--accent)";
+        }
+        const preview = (chunk.paragraphs[0] || "").slice(0, 48);
+        btn.innerHTML = `<div class="result-meta">${idx + 1}구간 · ${chunk.title}</div><div class="result-snippet">${escapeHtml(preview)}</div>`;
+        btn.addEventListener("click", () => {
+          state.currentChunk = idx;
+          renderCurrentChunk();
+          closeModal("toc-modal");
+        });
+        frag.appendChild(btn);
+      });
+      el.tocList.appendChild(frag);
+    }
+
+    function runSearch() {
+      const q = el.searchInput.value.trim().toLowerCase();
+      el.searchResults.innerHTML = "";
+      if (q.length < 2) {
+        el.searchResults.innerHTML = '<div class="hint-box">검색어를 2글자 이상 입력해 주세요.</div>';
+        return;
+      }
+      if (!state.chunks.length) {
+        el.searchResults.innerHTML = '<div class="hint-box">먼저 소설 .txt 파일을 불러오세요.</div>';
+        return;
+      }
+
+      const hits = [];
+      for (let c = 0; c < state.chunks.length && hits.length < 50; c++) {
+        const paras = state.chunks[c].paragraphs;
+        for (let p = 0; p < paras.length && hits.length < 50; p++) {
+          if (paras[p].toLowerCase().includes(q)) {
+            hits.push({ chunkIdx: c, paraIdx: p, title: state.chunks[c].title, text: paras[p] });
+          }
+        }
+      }
+
+      if (!hits.length) {
+        el.searchResults.innerHTML = '<div class="hint-box">일치하는 내용을 찾지 못했습니다.</div>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      hits.forEach((hit) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "result-item";
+        btn.innerHTML = `<div class="result-meta">${hit.chunkIdx + 1}구간 · ${escapeHtml(hit.title)}</div><div class="result-snippet">${escapeHtml(hit.text.slice(0, 90))}</div>`;
+        btn.addEventListener("click", () => {
+          state.currentChunk = hit.chunkIdx;
+          renderCurrentChunk(hit.paraIdx);
+          closeModal("search-modal");
+        });
+        frag.appendChild(btn);
+      });
+      el.searchResults.appendChild(frag);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // 이벤트 연결
+    el.openBtn.addEventListener("click", () => el.fileInput.click());
+    el.fileInput.addEventListener("change", (e) => {
+      handleFileSelect(e.target.files[0]);
+      e.target.value = "";
+    });
+
+    el.prevBtn.addEventListener("click", () => {
+      if (state.currentChunk > 0) {
+        state.currentChunk--;
+        renderCurrentChunk();
+      }
+    });
+
+    el.nextBtn.addEventListener("click", () => {
+      if (state.currentChunk < state.chunks.length - 1) {
+        state.currentChunk++;
+        renderCurrentChunk();
+      }
+    });
+
+    el.tocBtn.addEventListener("click", () => {
+      renderToc();
+      openModal("toc-modal");
+    });
+
+    el.searchBtn.addEventListener("click", () => {
+      openModal("search-modal");
+      setTimeout(() => el.searchInput.focus(), 100);
+    });
+
+    el.searchRunBtn.addEventListener("click", runSearch);
+    el.searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runSearch();
+    });
+
+    el.settingsBtn.addEventListener("click", () => openModal("settings-modal"));
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach((bg) => {
+      bg.addEventListener("click", (e) => {
+        if (e.target === bg) bg.classList.remove("open");
+      });
+    });
+
+    // 본문 터치 시 상하단 UI 토글
+    el.readerWrap.addEventListener("click", () => {
+      if (window.getSelection().toString().length > 0) return;
+      document.body.classList.toggle("ui-hidden");
+    });
+
+    // 설정 변경
+    el.fontSizeSlider.addEventListener("input", (e) => {
+      state.prefs.fontSize = Number(e.target.value);
+      applyPrefs();
+      savePrefs();
+    });
+
+    el.lineHeightSlider.addEventListener("input", (e) => {
+      state.prefs.lineHeight = Number(e.target.value);
+      applyPrefs();
+      savePrefs();
+    });
+
+    document.querySelectorAll("#theme-chips .chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.prefs.theme = btn.dataset.theme;
+        applyPrefs();
+        savePrefs();
+      });
+    });
+
+    document.querySelectorAll("#chunk-size-chips .chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const oldRatio = state.chunks.length ? state.currentChunk / state.chunks.length : 0;
+        state.prefs.chunkChars = Number(btn.dataset.chars);
+        applyPrefs();
+        savePrefs();
+        if (state.rawText) {
+          state.chunks = buildChunks(state.rawText, state.prefs.chunkChars);
+          state.currentChunk = Math.floor(oldRatio * state.chunks.length);
+          renderCurrentChunk();
+        }
+      });
+    });
+
+    el.cleanTtsToggle.addEventListener("change", (e) => {
+      state.prefs.cleanTts = e.target.checked;
+      savePrefs();
+      if (state.rawText) {
+        state.chunks = buildChunks(state.rawText, state.prefs.chunkChars);
+        renderCurrentChunk();
+      }
+    });
+
+    // 초기화: 저장된 소설 복구
+    async function init() {
+      loadPrefs();
+      const saved = await loadBookFromDB();
+      if (saved && saved.rawText) {
+        state.title = saved.title;
+        state.rawText = saved.rawText;
+        state.chunks = buildChunks(saved.rawText, state.prefs.chunkChars);
+        state.currentChunk = Math.min(saved.currentChunk || 0, Math.max(0, state.chunks.length - 1));
+        renderCurrentChunk();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
