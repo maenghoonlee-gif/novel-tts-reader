@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>소설 TTS 리더 v1.1</title>
+  <title>소설 TTS 리더 v1.2</title>
   <style>
     :root {
       --bg: #000000;
@@ -485,7 +485,7 @@
 
   <header class="top-bar" aria-hidden="true">
     <div class="top-info-row">
-      <div class="book-title" id="book-title">소설 TTS 리더 v1.1</div>
+      <div class="book-title" id="book-title">소설 TTS 리더 v1.2</div>
       <div class="progress-badge" id="progress-badge">최적화</div>
     </div>
     <div class="top-tool-row">
@@ -503,11 +503,10 @@
     </aside>
 
     <article id="novel-article">
-      <h1 id="chunk-title">소설 TTS 리더 v1.1 최적화 완료</h1>
+      <h1 id="chunk-title">소설 TTS 리더 v1.2 이어듣기 보강</h1>
       <div id="novel-content">
-        <p>v1.1 최적화 버전입니다. 소설 원문은 파일 열기 시 단 한 번만 저장하고, 읽은 위치만 초경량으로 즉시 기록하도록 구조를 개선해 배터리 소모와 저장 지연을 크게 줄였습니다.</p>
-        <p>이제 다음 구간이나 이전 구간 버튼을 누르면 페이지가 깔끔하게 전환되어 삼성 브라우저의 소리 내어 읽기가 자동으로 초기화됩니다. 새 구간으로 넘어간 뒤 바로 재생을 누르시면 됩니다.</p>
-        <p>창을 갑자기 닫았다가 다시 열어도 별도 책갈피 없이 마지막으로 보던 문단부터 자동으로 열리므로 바로 이어서 들으실 수 있습니다.</p>
+        <p>v1.2 버전입니다. 하단 음성 읽기창을 닫았다 다시 열거나, 브라우저 창을 닫았다가 복원할 때도 구간 처음으로 돌아가지 않고 마지막 읽던 문단부터 바로 이어서 시작하도록 개선했습니다.</p>
+        <p>화면의 하이라이트 문장 위치를 정밀 추적하며, 기존처럼 소설 원문은 파일 열기 시 단 1회만 저장해 배터리 효율을 그대로 유지합니다.</p>
       </div>
     </article>
   </main>
@@ -558,7 +557,7 @@
   <aside class="modal-backdrop" id="settings-modal" aria-hidden="true">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h2 class="modal-title">보기 및 읽기 설정 (v1.1)</h2>
+        <h2 class="modal-title">보기 및 읽기 설정 (v1.2)</h2>
         <button class="close-btn" data-close="settings-modal" type="button">닫기</button>
       </div>
 
@@ -606,15 +605,15 @@
           <input type="checkbox" id="clean-tts-toggle" checked />
         </label>
         <label class="toggle-row">
-          <span>재접속 시 마지막 위치부터 바로 이어듣기</span>
+          <span>닫았다 열 때 마지막 문단부터 바로 이어듣기</span>
           <input type="checkbox" id="auto-resume-toggle" checked />
         </label>
       </div>
 
       <div class="hint-box">
-        <strong>v1.1 최적화 안내:</strong><br/>
-        • 구간 이동(◀ 이전 / ▶ 다음) 시 페이지 주소가 갱신되어 삼성 브라우저 소리 내어 읽기가 깔끔하게 초기화됩니다.<br/>
-        • 원문 파일은 열 때 1회만 저장되고, 읽은 위치만 초경량으로 자동 저장되어 창을 갑자기 닫아도 마지막 위치가 안전하게 유지됩니다.
+        <strong>v1.2 안내:</strong><br/>
+        • 하단 음성 읽기창(X)을 닫거나 앱을 나갔다 다시 열면, 지나간 앞 문단을 자동으로 접어 다음 재생 시 그 자리부터 바로 이어듣습니다.<br/>
+        • 화면을 완전히 끈 채 장시간 들으실 때는 브라우저 특성상 화면 꺼짐 중 위치 추적이 제한되므로, 구간 길이를 <strong>5분~10분</strong>으로 설정하시면 가장 쾌적합니다.
       </div>
     </div>
   </aside>
@@ -686,7 +685,11 @@
       toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2200);
     }
 
-    // IndexedDB: 소설 원문은 파일 열기 시 단 1회만 저장 (배터리·I/O 최적화)
+    function isAnyModalOpen() {
+      return document.querySelector(".modal-backdrop.open") !== null;
+    }
+
+    // IndexedDB: 소설 원문은 파일 열기 시 단 1회만 저장
     function openDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, 1);
@@ -725,7 +728,6 @@
       }
     }
 
-    // 초경량 진도 저장 (동기식 localStorage: 창을 급히 닫아도 즉시 저장됨)
     function saveProgressSync() {
       if (!state.title) return;
       try {
@@ -858,7 +860,6 @@
       return chunks;
     }
 
-    // URL 파라미터 전환으로 삼성 브라우저 '소리 내어 읽기' 강제 초기화
     function navigateToLocation(chunkIdx, paraIdx = 0) {
       if (!state.chunks.length) return;
       const safeChunk = Math.max(0, Math.min(chunkIdx, state.chunks.length - 1));
@@ -951,6 +952,20 @@
       window.scrollTo({ top: 0, behavior: "instant" });
     }
 
+    // 화면 시선 위치(삼성 TTS 하이라이트 영역) 기준 문단 추적
+    function getReadingParaIndex() {
+      const paras = el.novelContent.querySelectorAll("p");
+      if (!paras.length) return state.startPara;
+      const focalY = 112 + Math.min(150, window.innerHeight * 0.22);
+      for (let i = 0; i < paras.length; i++) {
+        const rect = paras[i].getBoundingClientRect();
+        if (rect.bottom > focalY) {
+          return Number(paras[i].dataset.pidx || state.startPara);
+        }
+      }
+      return Number(paras[paras.length - 1].dataset.pidx || state.startPara);
+    }
+
     function getTopVisibleParaIndex() {
       const paras = el.novelContent.querySelectorAll("p");
       const threshold = 112;
@@ -965,24 +980,84 @@
 
     function syncCurrentScrollPosition() {
       if (!state.chunks.length) return;
-      const visIdx = getTopVisibleParaIndex();
-      if (visIdx !== state.savedPara) {
+      if (window.scrollY < 24) {
+        saveProgressSync();
+        return;
+      }
+      const visIdx = getReadingParaIndex();
+      if (visIdx > state.savedPara) {
+        state.savedPara = visIdx;
+      } else if (Math.abs(visIdx - state.savedPara) >= 2) {
         state.savedPara = visIdx;
       }
       saveProgressSync();
     }
 
-    // 스크롤 멈춤 + 백그라운드 전환 + 창 닫기 직전에 초경량 즉시 저장
+    // 이어듣기 컷오프 자동 적용 (읽기창 X 닫기 후 또는 탭 복귀 시)
+    function promoteSavedParaToStart(reasonToast) {
+      if (!state.prefs.autoResume || !state.chunks.length) return;
+      const chunk = state.chunks[state.currentChunk];
+      if (!chunk) return;
+      if (state.savedPara > state.startPara + 1 && state.savedPara < chunk.paragraphs.length) {
+        state.startPara = state.savedPara;
+        renderCurrentChunk();
+        if (reasonToast) showToast(reasonToast);
+      }
+    }
+
+    // 삼성 브라우저 TTS 하이라이트 선택 변경 감지 (초경량)
+    document.addEventListener("selectionchange", () => {
+      if (!state.chunks.length) return;
+      const sel = window.getSelection();
+      if (!sel || !sel.anchorNode) return;
+      const elem = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+      const p = elem ? elem.closest("article#novel-article p") : null;
+      if (p && p.dataset.pidx) {
+        const pidx = Number(p.dataset.pidx);
+        if (pidx >= state.startPara) {
+          state.savedPara = pidx;
+          saveProgressSync();
+        }
+      }
+    });
+
+    // 스크롤 멈춤 시 진도 저장
     let scrollSaveTimer = null;
     window.addEventListener("scroll", () => {
       if (!state.chunks.length) return;
       clearTimeout(scrollSaveTimer);
-      scrollSaveTimer = setTimeout(syncCurrentScrollPosition, 300);
+      scrollSaveTimer = setTimeout(syncCurrentScrollPosition, 250);
     }, { passive: true });
 
+    // 하단 음성 읽기창(X) 닫힐 때 뷰포트 복원 감지 -> 다음 재생 시 그 자리부터 바로 시작하도록 앞부분 정리
+    let lastViewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => {
+        const curH = window.visualViewport.height;
+        const diff = curH - lastViewportH;
+        lastViewportH = curH;
+        if (diff > 45 && !isAnyModalOpen()) {
+          promoteSavedParaToStart(`${state.savedPara + 1}번째 문단 위치로 맞춤 완료`);
+        }
+      });
+    }
+
+    // 탭 전환 / 브라우저 복귀 / 창 닫기 대응
+    let hiddenAt = 0;
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
         syncCurrentScrollPosition();
+      } else if (document.visibilityState === "visible") {
+        if (hiddenAt > 0 && Date.now() - hiddenAt > 1500) {
+          promoteSavedParaToStart();
+        }
+      }
+    });
+
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) {
+        promoteSavedParaToStart();
       }
     });
 
@@ -1128,6 +1203,7 @@
     el.showAllBtn.addEventListener("click", () => {
       const prevStart = state.startPara;
       state.startPara = 0;
+      state.savedPara = prevStart;
       renderCurrentChunk(prevStart);
       showToast("구간 처음부터 전체 내용을 다시 표시합니다.");
     });
@@ -1267,7 +1343,6 @@
       } catch (e) {}
 
       if (isNavIntent && urlC !== null) {
-        // 구간 이동 또는 이어듣기 버튼 클릭으로 진입한 경우
         const cIdx = Math.max(0, Math.min(parseInt(urlC, 10) - 1 || 0, state.chunks.length - 1));
         const maxP = Math.max(0, state.chunks[cIdx].paragraphs.length - 1);
         const pIdx = urlP !== null ? Math.max(0, Math.min(parseInt(urlP, 10) - 1 || 0, maxP)) : 0;
@@ -1275,7 +1350,6 @@
         state.startPara = pIdx;
         state.savedPara = pIdx;
       } else if (prog && prog.title === state.title) {
-        // 일반 재접속: localStorage의 초경량 진도에서 바로 복구
         const cIdx = Math.max(0, Math.min(prog.currentChunk || 0, state.chunks.length - 1));
         const maxP = Math.max(0, state.chunks[cIdx].paragraphs.length - 1);
         const lastP = Math.max(0, Math.min(prog.savedPara || prog.startPara || 0, maxP));
@@ -1283,7 +1357,6 @@
         state.savedPara = lastP;
         state.startPara = state.prefs.autoResume ? lastP : 0;
       } else {
-        // v1.0에서 업그레이드 직후 최초 1회 호환 복구
         const cIdx = Math.max(0, Math.min(savedBook.currentChunk || 0, state.chunks.length - 1));
         const maxP = Math.max(0, state.chunks[cIdx].paragraphs.length - 1);
         const lastP = Math.max(0, Math.min(savedBook.savedPara || savedBook.startPara || 0, maxP));
